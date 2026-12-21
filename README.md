@@ -12,7 +12,7 @@
 
 Tài liệu này trình bày toàn diện hệ thống **DATAHUB** theo chuẩn một báo cáo kỹ thuật: từ bối cảnh bài toán, mục tiêu, đặc tả yêu cầu chức năng và phi chức năng, phân tích thiết kế bằng sơ đồ **UML 2.5**, kiến trúc phần mềm, thiết kế cơ sở dữ liệu, thuật toán chấm điểm đóng góp công bằng **WebPA**, danh mục API, hướng dẫn cài đặt vận hành đến kết quả kiểm thử thực tế. Chi tiết nghiệp vụ bổ sung xem tại `CHUC-NANG-HE-THONG.md`.
 
-> **Quy ước sơ đồ:** Toàn bộ sơ đồ phân tích - thiết kế trong báo cáo tuân theo chuẩn **UML 2.5** (OMG Unified Modeling Language 2.5) và được dựng bằng Mermaid để hiển thị trực tiếp trên GitHub. Các phần Mermaid biểu diễn gần đúng (actor hình người, use case hình bầu dục) được chú thích rõ ký hiệu chuẩn UML 2.5 ngay dưới từng hình.
+> **Quy ước sơ đồ:** Toàn bộ 6 sơ đồ phân tích và thiết kế trong báo cáo tuân thủ chuẩn **OMG UML 2.5.1** (nền trắng `#FFFFFF`, ký hiệu actor hình người, use case hình bầu dục, mũi tên `<<include>>`/`<<extend>>` đúng chiều, mô hình tuần tự BCE kèm `autonumber` và khung tương tác `alt`/`opt`, hoạt động phân làn Swimlanes với nút bắt đầu/kết thúc chuẩn, biểu đồ lớp có phạm vi truy cập và stereotype, cùng biểu đồ thành phần và triển khai). Tệp nguồn đặt tại `docs/uml/` và ảnh vector đặt tại `docs/images/`.
 
 ---
 
@@ -131,273 +131,45 @@ Hệ thống phục vụ 4 vai trò phân tách rõ ràng: **Quản trị viên 
 
 ## 5. Phân tích và thiết kế hệ thống (UML 2.5)
 
-### 5.1. Sơ đồ Use Case (Use Case Diagram - UML 2.5)
+### 5.1. Biểu đồ ca sử dụng (Use Case Diagram)
 
-Theo chuẩn UML 2.5: actor thể hiện tác nhân bên ngoài ranh giới hệ thống (`system boundary`), quan hệ `«include»` và `«extend»` dùng mũi tên nét đứt kèm stereotype hướng về use case được bao hàm hoặc mở rộng.
+Thể hiện 4 tác nhân chính (với quan hệ tổng quát hóa `Trưởng nhóm --|> Thành viên`), ranh giới hệ thống DATAHUB, các ca sử dụng hình bầu dục và quan hệ phụ thuộc đúng hướng theo OMG UML 2.5.1 (`<<extend>>` hướng từ ca mở rộng về ca gốc; `<<include>>` hướng từ ca gốc sang ca bao hàm).
 
-```mermaid
-flowchart LR
-    Admin(["👤 Admin"])
-    Lecturer(["👤 Giảng viên"])
-    Leader(["👤 Trưởng nhóm"])
-    Member(["👤 Thành viên"])
+![Biểu đồ ca sử dụng tổng quát của hệ thống DATAHUB](docs/images/use-case.svg)
 
-    subgraph SYS["Hệ thống DATAHUB"]
-        UC1(["Quản lý Khoa, Khóa & phân công"])
-        UC2(["Cấp tài khoản lẻ / nhập Excel"])
-        UC3(["Đăng nhập theo vai trò"])
-        UC4(["Đổi / Quên mật khẩu OTP"])
-        UC5(["Quản lý Lớp học phần & sinh nhóm"])
-        UC6(["Tạo / Tham gia bằng QR & mã mời"])
-        UC7(["Quản lý Dự án & Nhiệm vụ"])
-        UC8(["Tự chọn nhiệm vụ, nộp tệp & nộp bài"])
-        UC9(["Quản lý Tài liệu & Phiên bản"])
-        UC10(["Đánh giá % & Chấm đóng góp WebPA"])
-        UC11(["Nhập Điểm nhóm (GV) & Xuất Excel/PDF"])
-        UC12(["Nhắn tin Realtime 1-N / N-1"])
-    end
+**Hình 5.1:** Biểu đồ ca sử dụng tổng quát của hệ thống DATAHUB
 
-    Admin --- UC1
-    Admin --- UC2
-    Admin --- UC3
+### 5.2. Biểu đồ lớp (Class Diagram)
 
-    Lecturer --- UC3
-    Lecturer --- UC5
-    Lecturer --- UC6
-    Lecturer --- UC9
-    Lecturer --- UC11
-    Lecturer --- UC12
+Ánh xạ trực tiếp từ schema PostgreSQL (`server/schema.sql`) và lõi chấm điểm (`server/scoring.ts`), hiển thị đầy đủ `<<enum>>`, `<<service>>`, phạm vi truy cập (`-` thuộc tính private, `+` phương thức public), kế thừa (`<|--`), hợp thành (`*--`), kết tập (`o--`), phụ thuộc (`..>`) và bội số quan hệ (`1`, `0..1`, `0..*`, `1..*`).
 
-    Leader --- UC3
-    Leader --- UC6
-    Leader --- UC7
-    Leader --- UC8
-    Leader --- UC9
-    Leader --- UC10
-    Leader --- UC11
-    Leader --- UC12
+![Biểu đồ lớp chi tiết các thực thể và dịch vụ chấm điểm](docs/images/class-diagram.svg)
 
-    Member --- UC3
-    Member --- UC6
-    Member --- UC8
-    Member --- UC9
-    Member --- UC12
+**Hình 5.2:** Biểu đồ lớp chi tiết các thực thể và dịch vụ chấm điểm
 
-    UC3 -. "«extend»" .-> UC4
-    UC2 -. "«include»" .-> UC4
-    UC7 -. "«include»" .-> UC8
-    UC10 -. "«include»" .-> UC11
-```
+### 5.3. Biểu đồ tuần tự BCE (Sequence Diagram - Boundary, Control, Entity)
 
-*Hình 1 - Sơ đồ Use Case tổng quát (UML 2.5). Do Mermaid không có ký hiệu hình người/bầu dục thuần, actor kèm biểu tượng người và use case dùng hình viên nang; quan hệ `«include»`/`«extend»` dùng mũi tên đứt nét đúng quy ước UML 2.5.*
+Phân tách tường minh 3 tầng **Boundary - Control - Entity**, đánh số thông điệp tự động `[01]..[n]`, có thanh kích hoạt vòng đời (activation bar), khung tương tác kết hợp (`alt / else`, `opt`, `group`), mũi tên đồng bộ (`->`), phản hồi (`-->>`) và thông điệp bất đồng bộ (`->>`).
 
-### 5.2. Sơ đồ lớp (Class Diagram - UML 2.5)
+**a) Luồng đăng nhập, đổi mật khẩu lần đầu qua OTP và cấp phiên JWT**
 
-Sơ đồ lớp ánh xạ trực tiếp từ schema PostgreSQL trong `server/schema.sql`. Ký hiệu UML 2.5: `*--` composition (hình thoi đặc), `o--` aggregation (hình thoi rỗng), `<|--` generalization (tam giác rỗng), `--` association kèm bội số (`1`, `0..1`, `0..*`, `1..*`).
+![Biểu đồ tuần tự luồng đăng nhập và xác thực OTP](docs/images/sequence-auth.svg)
 
-```mermaid
-classDiagram
-    class User {
-        +int id
-        +string full_name
-        +string email
-        +string student_code
-        +string role
-        +int must_change_password
-        +int is_active
-    }
-    class Admin
-    class Lecturer
-    class Leader
-    class Member
-    User <|-- Admin
-    User <|-- Lecturer
-    User <|-- Leader
-    User <|-- Member
+**Hình 5.3:** Biểu đồ tuần tự luồng đăng nhập và xác thực OTP
 
-    class Faculty {
-        +int id
-        +string code
-        +string name
-    }
-    class Course {
-        +int id
-        +string code
-        +string name
-    }
-    class ClassSection {
-        +int id
-        +string name
-        +string invite_code
-    }
-    class Group {
-        +int id
-        +string name
-        +string invite_code
-    }
-    class Project {
-        +int id
-        +string name
-        +string status
-        +numeric lecturer_score
-        +string scoring_mode
-    }
-    class Task {
-        +int id
-        +string task_code
-        +string status
-        +numeric weight_percent
-        +int evaluated_percent
-        +int progress_percent
-        +string due_date
-        +int late_minutes
-    }
-    class TaskEvaluation {
-        +int id
-        +int old_percent
-        +int new_percent
-        +numeric old_weight
-        +numeric new_weight
-        +string note
-    }
-    class FileAsset {
-        +int id
-        +string logical_name
-        +string extension
-    }
-    class FileVersion {
-        +int id
-        +int version_number
-        +string sha256_hash
-        +int is_official
-    }
-    class Message {
-        +int id
-        +string sender_role
-        +string audience
-        +string body
-    }
-    class Notification {
-        +int id
-        +string type
-        +int is_read
-    }
+**b) Luồng nhắn tin thời gian thực 2 chiều (1-N / N-1) và đồng bộ trạng thái đã đọc**
 
-    Faculty "1" o-- "0..*" Course : gom
-    Course "1" o-- "0..*" ClassSection : gom
-    Lecturer "1" -- "0..*" ClassSection : phu trach
-    Course "0..*" -- "0..*" Lecturer : phan cong
-    ClassSection "1" *-- "0..*" Group : chua
-    Group "1" *-- "0..*" Project : chua
-    Project "1" *-- "0..*" Task : chua
-    Task "1" *-- "0..*" TaskEvaluation : lich su cham
-    Project "1" *-- "0..*" FileAsset : chua
-    FileAsset "1" *-- "1..*" FileVersion : phien ban
-    Group "1" *-- "0..*" Message : hoi thoai
-    User "1" -- "0..*" Message : gui
-    User "0..*" -- "0..*" Group : thanh vien
-    User "1" *-- "0..*" Notification : nhan
-    Task "0..*" -- "0..1" Member : tu chon nhan
-```
+![Biểu đồ tuần tự luồng nhắn tin thời gian thực 1-N và N-1](docs/images/sequence-realtime-chat.svg)
 
-*Hình 2 - Sơ đồ lớp các thực thể chính (UML 2.5).*
+**Hình 5.4:** Biểu đồ tuần tự luồng nhắn tin thời gian thực 1-N và N-1
 
-### 5.3. Sơ đồ tuần tự (Sequence Diagram - UML 2.5)
+### 5.4. Biểu đồ hoạt động phân làn (Activity Diagram with Swimlanes)
 
-**a) Đăng nhập, đổi mật khẩu lần đầu và xác thực phiên JWT**
+Phân rõ trách nhiệm trên 4 làn xử lý (`Trưởng nhóm`, `Thành viên`, `Hệ thống DATAHUB`, `Giảng viên`) từ điểm bắt đầu, vòng lặp nộp bài - chỉnh sửa, tự chuẩn hóa trọng số, nhập điểm gốc nhóm (tùy chọn) đến tính điểm đóng góp WebPA và xuất báo cáo.
 
-```mermaid
-sequenceDiagram
-    actor U as Người dùng
-    participant FE as Frontend React
-    participant API as Express API
-    participant DB as PostgreSQL
-    participant SMTP as SMTP Gmail
+![Biểu đồ hoạt động vòng đời nhiệm vụ và chấm điểm đóng góp WebPA](docs/images/activity-task-scoring.svg)
 
-    U->>FE: Nhập Gmail hoặc Mã SV + Mật khẩu theo vai trò
-    activate FE
-    FE->>API: POST /api/auth/login
-    activate API
-    API->>DB: Tra users, kiểm tra scrypt + is_active + expectedRole
-    activate DB
-    DB-->>API: Bản ghi user + must_change_password
-    deactivate DB
-    alt Bắt buộc đổi mật khẩu lần đầu
-        API->>DB: Lưu bản băm SHA-256 mã OTP (hạn 10 phút)
-        API->>SMTP: Gửi mã xác thực 6 số tới email
-        SMTP-->>U: Nhận email chứa OTP
-        API-->>FE: Yêu cầu xác thực OTP và đặt mật khẩu mới
-        U->>FE: Nhập OTP + mật khẩu mới
-        FE->>API: POST /api/auth/first-login/confirm
-        API->>DB: Giao dịch: kiểm tra OTP, cập nhật password_hash, thu hồi refresh_tokens cũ
-        DB-->>API: OK
-    end
-    API->>DB: Lưu SHA-256 refresh token mới
-    API-->>FE: Access token (15 phút, in-memory) + Cookie httpOnly refresh token (7 ngày)
-    deactivate API
-    FE-->>U: Vào giao diện làm việc theo vai trò
-    deactivate FE
-```
-
-*Hình 3 - Sơ đồ tuần tự đăng nhập và đổi mật khẩu lần đầu (UML 2.5).*
-
-**b) Nhắn tin realtime 2 chiều (1-N / N-1) và đồng bộ trạng thái đã đọc**
-
-```mermaid
-sequenceDiagram
-    actor GV as Giảng viên
-    actor SV as Sinh viên (Leader/Member)
-    participant FE as Frontend React
-    participant API as Express API
-    participant DB as PostgreSQL
-    participant IO as Socket.IO
-
-    GV->>FE: Soạn và gửi tin tới Nhóm (1-N)
-    FE->>API: POST /api/messages/groups/:groupId (JWT)
-    activate API
-    API->>DB: Kiểm tra quyền lớp/nhóm, INSERT messages (audience = group)
-    DB-->>API: Bản ghi message mới
-    API->>IO: Phát message:new tới room của giảng viên và toàn bộ thành viên nhóm
-    IO-)FE: Nhận tin ngay lập tức (không đánh thức sai phạm vi)
-    deactivate API
-
-    SV->>FE: Mở hội thoại và gửi phản hồi (N-1)
-    FE->>API: POST /api/messages/groups/:groupId (JWT)
-    activate API
-    API->>DB: Kiểm tra quyền nhóm, INSERT messages (audience = lecturer)
-    DB-->>API: Bản ghi message mới
-    API->>IO: Chỉ phát message:new tới giảng viên và chính người gửi (cô lập thành viên khác)
-    IO-)FE: Giảng viên nhận tin realtime
-    deactivate API
-
-    FE->>API: POST /api/messages/groups/:groupId/read (khi modal đang mở)
-    API->>DB: Ghi message_reads (ON CONFLICT DO NOTHING)
-    API-->>FE: Cập nhật unreadCount = 0
-```
-
-*Hình 4 - Sơ đồ tuần tự nhắn tin realtime 2 chiều 1-N / N-1 (UML 2.5); mũi tên đầu mở `-)` biểu thị thông điệp bất đồng bộ.*
-
-### 5.4. Sơ đồ hoạt động (Activity Diagram - UML 2.5)
-
-```mermaid
-flowchart TD
-    Start(("●")) --> Create["Trưởng nhóm tạo nhiệm vụ (trọng số linh hoạt)"]
-    Create --> Claim{"Thành viên tự chọn nhận?"}
-    Claim -- "Chưa nhận" --> Create
-    Claim -- "Đã nhận" --> Doing["Thực hiện, nộp tệp phiên bản & cập nhật tiến độ"]
-    Doing --> Submit["Nộp bài"]
-    Submit --> Late{"Quá hạn nộp?"}
-    Late -- "Có" --> Mark["Ghi nhận nộp trễ (late_minutes)"]
-    Late -- "Không" --> Review
-    Mark --> Review{"Trưởng nhóm duyệt bài"}
-    Review -- "Yêu cầu sửa" --> Doing
-    Review -- "Duyệt đạt" --> Eval["Đánh giá hoàn thành 0-100% (tự chuẩn hóa trọng số)"]
-    Eval --> Score["Tính điểm nhóm & điểm cá nhân WebPA theo độ đóng góp"]
-    Score --> Export["Xuất bảng điểm Excel / Báo cáo PDF tiếng Việt"]
-    Export --> End(("◎"))
-```
-
-*Hình 5 - Sơ đồ hoạt động vòng đời nhiệm vụ và chấm điểm đóng góp (UML 2.5): `●` nút bắt đầu, `◎` nút kết thúc, hình thoi là nút quyết định.*
+**Hình 5.5:** Biểu đồ hoạt động vòng đời nhiệm vụ và chấm điểm đóng góp WebPA
 
 ---
 
@@ -405,9 +177,9 @@ flowchart TD
 
 DATAHUB áp dụng kiến trúc **Monolith mô-đun hóa một tiến trình Node.js**: frontend React được Vite đóng gói tĩnh vào `dist/` và phục vụ trực tiếp bởi Express (`dist/server.mjs`) trên cùng cổng `3000`, giảm độ phức tạp triển khai và tránh lỗi CORS chéo tên miền.
 
-![Kiến trúc hệ thống DATAHUB](docs/architecture.svg)
+![Biểu đồ kiến trúc thành phần và triển khai hệ thống DATAHUB](docs/images/component-deployment.svg)
 
-*Hình 6 - Kiến trúc hệ thống DATAHUB (SVG minh họa luồng dữ liệu giữa Frontend React, Express API, Socket.IO, PostgreSQL, đĩa lưu trữ `uploads/` và SMTP Gmail).*
+**Hình 6.1:** Biểu đồ kiến trúc thành phần và triển khai hệ thống DATAHUB
 
 Các tầng thành phần chính:
 
@@ -525,7 +297,9 @@ datahub/
 ├── README.md                   # Báo cáo kỹ thuật tổng thể dự án (tài liệu này)
 ├── CHUC-NANG-HE-THONG.md       # Đặc tả chi tiết chức năng hệ thống
 ├── docs/
-│   └── architecture.svg        # Sơ đồ kiến trúc hệ thống (SVG)
+│   ├── uml/                    # 6 tệp nguồn sơ đồ UML 2.5 (.puml)
+│   ├── images/                 # 6 ảnh vector sơ đồ UML 2.5 (.svg)
+│   └── architecture.svg        # Sơ đồ tổng quan kiến trúc hệ thống (SVG)
 ├── src/
 │   ├── App.tsx                 # Khung giao diện, đồng bộ URL, QR join, đổi mật khẩu
 │   ├── main.tsx                # Điểm vào React kèm ErrorBoundary
